@@ -27,13 +27,17 @@ spec:
     - type: Resource
       resource:
         name: cpu
-        target: { type: Utilization, averageUtilization: {{ . }} }
+        target:
+          type: Utilization
+          averageUtilization: {{ . }}
     {{- end }}
     {{- with $a.targetMemoryUtilizationPercentage }}
     - type: Resource
       resource:
         name: memory
-        target: { type: Utilization, averageUtilization: {{ . }} }
+        target:
+          type: Utilization
+          averageUtilization: {{ . }}
     {{- end }}
   {{- with $a.behavior }}
   behavior:

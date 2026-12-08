@@ -1,9 +1,21 @@
-image: { repository: ghcr.io/example/web, tag: 1.0.0 }
-ports: [{ name: http, containerPort: 8000 }]
+image:
+  repository: ghcr.io/example/web
+  tag: 1.0.0
+ports:
+  - name: http
+    containerPort: 8000
 resources:
-  requests: { cpu: 500m, memory: 384Mi }
-  limits: { cpu: "1", memory: 768Mi }
-strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  requests:
+    cpu: 500m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
 autoscaling:
   enabled: true
   minReplicas: 2
@@ -12,3 +24,12 @@ autoscaling:
   behavior:
     scaleDown:
       stabilizationWindowSeconds: 600
+env:
+  TOKEN: ${TOKEN}
+  SHARED_TOKEN: ${shared.SHARED_TOKEN}
+infisical:
+  environment: production
+  project: example
+  auth:
+    name: example
+    namespace: infisical

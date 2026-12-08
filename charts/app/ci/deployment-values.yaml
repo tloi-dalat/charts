@@ -1,23 +1,75 @@
-image: { repository: ghcr.io/example/web, tag: main-abc1234 }
+image:
+  repository: ghcr.io/example/web
+  tag: main-abc1234
 replicaCount: 2
-command: ["gunicorn", "app.wsgi:application", "--bind", "0.0.0.0:8000"]
-ports: [{ name: http, containerPort: 8000 }]
+command:
+  - gunicorn
+  - app.wsgi:application
+  - --bind
+  - 0.0.0.0:8000
+ports:
+  - name: http
+    containerPort: 8000
 env:
   LOG_LEVEL: INFO
   WORKERS: 3
   FEATURE: true
-  REDIS_PASSWORD:
-    valueFrom: { secretKeyRef: { name: app-secrets, key: REDIS_PASSWORD } }
-envFrom: [{ secretRef: { name: app-secrets } }]
+  NODE_NAME:
+    valueFrom:
+      fieldRef:
+        fieldPath: spec.nodeName
+  SECRET_KEY: ${SECRET_KEY}
+  SENTRY_DSN: ${SENTRY_DSN}
+  REDIS_PASSWORD: ${ci.redis.REDIS_PASSWORD}
+  LICENSE: ${shared.LICENSE}
+  DATABASE_PASSWORD: ${database.postgres.APP_PASSWORD}
+  DATABASE_URL: postgres://app:$(DATABASE_PASSWORD)@postgres:5432/app
+infisical:
+  environment: development
+  project: example
+  auth:
+    name: example
+    namespace: infisical
+envFrom:
+  - secretRef:
+      name: app-secrets
 probes:
-  readiness: { tcpSocket: { port: http }, periodSeconds: 10 }
+  readiness:
+    tcpSocket:
+      port: http
+    periodSeconds: 10
 resources:
-  requests: { cpu: 100m, memory: 256Mi }
-  limits: { cpu: "1", memory: 512Mi }
-podSecurityContext: { runAsUser: 1000, runAsGroup: 1000, runAsNonRoot: true }
-volumes: [{ name: data, persistentVolumeClaim: { claimName: data } }]
-volumeMounts: [{ name: data, mountPath: /data }]
-strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
-migrate:
-  enabled: true
-  command: ["python", "manage.py", "migrate", "--noinput"]
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+podSecurityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: data
+volumeMounts:
+  - name: data
+    mountPath: /data
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+jobs:
+  migrate:
+    hook: PreSync
+    command:
+      - python
+      - manage.py
+      - migrate
+      - --noinput
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
