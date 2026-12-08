@@ -1,5 +1,23 @@
 nameOverride: ""
 
+environment: ""
+
+global:
+  development:
+    infisical:
+      environment: development
+      project: control-plane
+      auth:
+        name: tloi
+        namespace: infisical
+  production:
+    infisical:
+      environment: production
+      project: control-plane
+      auth:
+        name: tloi
+        namespace: infisical
+
 kind: Deployment
 replicaCount: 1
 
