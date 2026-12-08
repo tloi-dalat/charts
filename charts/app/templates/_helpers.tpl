@@ -25,6 +25,22 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- end -}}
 {{- end -}}
 
+{{- define "app.infisical" -}}
+{{- $preset := dict -}}
+{{- with .Values.environment -}}
+{{- with index $.Values.global . -}}
+{{- $preset = .infisical | default dict -}}
+{{- end -}}
+{{- end -}}
+{{- $own := .Values.infisical -}}
+{{- dict
+  "environment" ($own.environment | default $preset.environment)
+  "project" ($own.project | default $preset.project)
+  "authName" ($own.auth.name | default (dig "auth" "name" "" $preset))
+  "authNamespace" ($own.auth.namespace | default (dig "auth" "namespace" "" $preset))
+  | toJson -}}
+{{- end -}}
+
 {{- define "app.secretName" -}}
 {{- .Values.infisical.secretName | default (printf "%s-env" (include "app.name" .)) -}}
 {{- end -}}

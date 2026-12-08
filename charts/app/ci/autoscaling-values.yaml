@@ -27,9 +27,4 @@ autoscaling:
 env:
   TOKEN: ${TOKEN}
   SHARED_TOKEN: ${shared.SHARED_TOKEN}
-infisical:
-  environment: production
-  project: example
-  auth:
-    name: example
-    namespace: infisical
+environment: production
