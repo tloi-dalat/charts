@@ -54,13 +54,20 @@ volumeMounts: []
 
 networkPolicy:
   enabled: false
-  policyTypes: [Ingress, Egress]
+  policyTypes:
+    - Ingress
+    - Egress
   ingress: []
   egress: []
 
-migrate:
-  enabled: false
-  command: []
-  backoffLimit: 0
-  activeDeadlineSeconds: 900
-  resources: {}
+jobs: {}
+
+infisical:
+  environment: ""
+  path: ""
+  secretName: ""
+  project: ""
+  auth:
+    name: ""
+    namespace: ""
+  refreshInterval: 60s

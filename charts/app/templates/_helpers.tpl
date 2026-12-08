@@ -25,12 +25,58 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- end -}}
 {{- end -}}
 
+{{- define "app.secretName" -}}
+{{- .Values.infisical.secretName | default (printf "%s-env" (include "app.name" .)) -}}
+{{- end -}}
+
+{{- define "app.secretRefs" -}}
+{{- $refs := dict -}}
+{{- $own := .Values.infisical.path | default (printf "/%s/%s" .Release.Namespace (include "app.name" .)) -}}
+{{- range $name, $value := .Values.env -}}
+{{- if kindIs "string" $value -}}
+{{- if regexMatch `^\$\{[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\}$` $value -}}
+{{- $parts := splitList "." (trimSuffix "}" (trimPrefix "${" $value)) -}}
+{{- if eq (len $parts) 1 -}}
+{{- $_ := set $refs $name (dict "path" $own "key" (first $parts)) -}}
+{{- else -}}
+{{- $_ := set $refs $name (dict "path" (printf "/%s" (join "/" (initial $parts))) "key" (last $parts)) -}}
+{{- end -}}
+{{- else if contains "${" $value -}}
+{{- fail (printf "env.%s: an Infisical reference must be the whole value (${KEY} or ${folder.sub.KEY}); build longer values with $(VAR)" $name) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- toJson $refs -}}
+{{- end -}}
+
+{{- define "app.hasSecretRefs" -}}
+{{- if ne (include "app.secretRefs" .) "{}" }}true{{ end -}}
+{{- end -}}
+
+{{- define "app.hasPreSyncJob" -}}
+{{- range $job := .Values.jobs }}
+{{- if and $job (eq ($job.hook | default "PreSync") "PreSync") }}true{{ end }}
+{{- end -}}
+{{- end -}}
+
 {{- define "app.env" -}}
+{{- $refs := include "app.secretRefs" . | fromJson -}}
+{{- $secret := include "app.secretName" . -}}
 {{- range $name, $value := .Values.env }}
+{{- if hasKey $refs $name }}
 - name: {{ $name }}
-{{- if kindIs "map" $value }}
+  valueFrom:
+    secretKeyRef:
+      name: {{ $secret }}
+      key: {{ $name }}
+{{- else if kindIs "map" $value }}
+- name: {{ $name }}
 {{ toYaml $value | indent 2 }}
-{{- else }}
+{{- end }}
+{{- end }}
+{{- range $name, $value := .Values.env }}
+{{- if not (or (hasKey $refs $name) (kindIs "map" $value)) }}
+- name: {{ $name }}
   value: {{ $value | toString | quote }}
 {{- end }}
 {{- end }}
