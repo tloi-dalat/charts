@@ -1,0 +1,56 @@
+{{- range $key, $job := .Values.cronJobs }}
+{{- if $job }}
+{{- if not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $key) }}
+{{- fail (printf "cronJobs.%s: the name must be lowercase letters, digits and '-'" $key) }}
+{{- end }}
+{{- $policy := $job.concurrencyPolicy | default "Forbid" }}
+{{- if not (has $policy (list "Allow" "Forbid" "Replace")) }}
+{{- fail (printf "cronJobs.%s.concurrencyPolicy must be Allow, Forbid or Replace, got %q" $key $policy) }}
+{{- end }}
+{{- $name := printf "%s-%s" (include "app.name" $) $key | trunc 52 | trimSuffix "-" }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "app.labels" $ | nindent 4 }}
+spec:
+  schedule: {{ required (printf "cronJobs.%s.schedule is required" $key) $job.schedule | quote }}
+  {{- with $job.timeZone }}
+  timeZone: {{ . | quote }}
+  {{- end }}
+  concurrencyPolicy: {{ $policy }}
+  {{- with $job.startingDeadlineSeconds }}
+  startingDeadlineSeconds: {{ . }}
+  {{- end }}
+  successfulJobsHistoryLimit: {{ ternary $job.successfulJobsHistoryLimit 3 (hasKey $job "successfulJobsHistoryLimit") }}
+  failedJobsHistoryLimit: {{ ternary $job.failedJobsHistoryLimit 1 (hasKey $job "failedJobsHistoryLimit") }}
+  suspend: {{ $job.suspend | default false }}
+  jobTemplate:
+    spec:
+      backoffLimit: {{ $job.backoffLimit | default 0 }}
+      activeDeadlineSeconds: {{ $job.activeDeadlineSeconds | default 900 }}
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: {{ $name }}
+            app.kubernetes.io/instance: {{ $.Release.Name }}
+        spec:
+          restartPolicy: Never
+          {{- include "app.podCommon" $ | nindent 10 }}
+          containers:
+            - name: {{ $key }}
+              {{- include "app.containerCommon" $ | nindent 14 }}
+              command:
+                {{- toYaml (required (printf "cronJobs.%s.command is required" $key) $job.command) | nindent 16 }}
+              {{- with $job.args }}
+              args:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
+              {{- with $job.resources }}
+              resources:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
+{{- end }}
+{{- end }}

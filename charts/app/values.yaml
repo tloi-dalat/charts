@@ -80,6 +80,8 @@ networkPolicy:
 
 jobs: {}
 
+cronJobs: {}
+
 infisical:
   environment: ""
   path: ""
