@@ -61,6 +61,27 @@ strategy:
   rollingUpdate:
     maxUnavailable: 0
     maxSurge: 1
+cronJobs:
+  report:
+    schedule: "0 0 * * *"
+    timeZone: Asia/Ho_Chi_Minh
+    startingDeadlineSeconds: 300
+    command:
+      - python
+      - manage.py
+      - report
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+  cleanup:
+    schedule: "*/30 * * * *"
+    concurrencyPolicy: Replace
+    suspend: true
+    command:
+      - python
+      - manage.py
+      - cleanup
 jobs:
   migrate:
     hook: PreSync
