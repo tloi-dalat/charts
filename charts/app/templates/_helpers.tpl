@@ -96,6 +96,10 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
   value: {{ $value | toString | quote }}
 {{- end }}
 {{- end }}
+{{- if and .Values.environment (not (hasKey (.Values.env | default dict) "ENVIRONMENT")) }}
+- name: ENVIRONMENT
+  value: {{ .Values.environment | quote }}
+{{- end }}
 {{- end -}}
 
 {{- define "app.podCommon" -}}
@@ -126,9 +130,9 @@ affinity:
 {{- define "app.containerCommon" -}}
 image: {{ include "app.image" . | quote }}
 imagePullPolicy: {{ .Values.image.pullPolicy }}
-{{- with .Values.env }}
+{{- if or .Values.env .Values.environment }}
 env:
-{{- include "app.env" $ }}
+{{- include "app.env" . }}
 {{- end }}
 {{- with .Values.envFrom }}
 envFrom:
