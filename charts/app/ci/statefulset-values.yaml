@@ -1,4 +1,5 @@
 kind: StatefulSet
+environment: development
 image:
   repository: ghcr.io/example/worker
   tag: v1.2.3
@@ -12,6 +13,7 @@ env:
       fieldRef:
         fieldPath: metadata.name
   API_KEY: ${API_KEY}
+  ENVIRONMENT: preview
 infisical:
   secretName: web-env
 jobs:
