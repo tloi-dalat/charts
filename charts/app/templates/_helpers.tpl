@@ -100,6 +100,18 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 - name: ENVIRONMENT
   value: {{ .Values.environment | quote }}
 {{- end }}
+{{- if .Values.tracing.enabled }}
+{{- $tracing := dict
+  "OTEL_EXPORTER_OTLP_ENDPOINT" .Values.tracing.endpoint
+  "OTEL_SERVICE_NAME" (include "app.name" .)
+  "OTEL_RESOURCE_ATTRIBUTES" (printf "k8s.namespace.name=%s" .Release.Namespace) }}
+{{- range $name := keys $tracing | sortAlpha }}
+{{- if not (hasKey ($.Values.env | default dict) $name) }}
+- name: {{ $name }}
+  value: {{ get $tracing $name | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
 {{- end -}}
 
 {{- define "app.podCommon" -}}
@@ -130,7 +142,7 @@ affinity:
 {{- define "app.containerCommon" -}}
 image: {{ include "app.image" . | quote }}
 imagePullPolicy: {{ .Values.image.pullPolicy }}
-{{- if or .Values.env .Values.environment }}
+{{- if or .Values.env .Values.environment .Values.tracing.enabled }}
 env:
 {{- include "app.env" . }}
 {{- end }}
