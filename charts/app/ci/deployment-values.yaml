@@ -33,6 +33,8 @@ infisical:
 envFrom:
   - secretRef:
       name: app-secrets
+tracing:
+  enabled: true
 probes:
   readiness:
     tcpSocket:
